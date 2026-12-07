@@ -1,6 +1,10 @@
 # Kullanıcı ve ürün bağlamı
 
-Son güncelleme: **2026-11-19 — Europe/Istanbul**
+Son güncelleme: **2026-12-07 — Europe/Istanbul**
+
+## 2026-12-07 — İki ödev için hedef uygulama
+
+Kullanıcı, DevSecOps ve CI/CD ile yapay zekâ destekli test otomasyonu ödevlerinde Personal_Task_App yerine farklı bir web uygulaması kullanacağını belirtti. OpsBridge bu uygulamanın GitHub, Jenkins ve Docker verilerini mevcut proje profili üzerinden izleyen paneldir. Personal_Task_App önceki entegrasyon çalışmalarının referansıdır. Hedef uygulamanın adı ve deposu henüz paylaşılmadı. [Güncel kapsam ve doğrulama](STATUS.md#2026-12-07--iki-ödevin-güncel-dala-göre-değerlendirilmesi)
 
 ## 2026-11-14 — Jenkins okuma kapsamı ve düzenlenebilir proje ayarları
 

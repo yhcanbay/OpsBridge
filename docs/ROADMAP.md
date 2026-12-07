@@ -1,8 +1,10 @@
 # OpsBridge — vize ve devam planı
 
-Güncelleme: **2026-11-14 — Europe/Istanbul**.
+Kasım planının tarihi **2026-11-14 — Europe/Istanbul**.
 
 Bu belge, [ilk sekiz haftalık planın](<../OpsBridge — Revize 8 Haftalık DevSecOps Proje Planı 1.md>) mevcut kaynaklar ve kullanıcı açıklamalarına göre güncellenmiş devam önerisidir. İlk plan tarihsel kaynak olarak korunur. Planlanan işler tamamlanmış özellik olarak değerlendirilmez.
+
+**7 Aralık 2026 kapsam güncellemesi.** Aşağıdaki Kasım planı Personal_Task_App referansıyla hazırlandı. Kullanıcı iki ödev için farklı bir hedef uygulama kullanacak. Güncel uygulama durumu ve ödev kapsamı [proje hafızasında](../.wiki/STATUS.md#2026-12-07--iki-ödevin-güncel-dala-göre-değerlendirilmesi).
 
 ## Kullanıcının kesinleştirdiği çerçeve
 

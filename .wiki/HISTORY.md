@@ -2,6 +2,10 @@
 
 Tarihler kullanıcı saat dilimi **Europe/Istanbul** esas alınarak yazılır. Bu dosya önemli gelişmelerin özetidir; ham sohbet ve komut çıktısı arşivi değildir.
 
+## 2026-12-07 — Ödev kapsamı güncel çalışma dalına işlendi
+
+İlk değerlendirme `main` dalındaki `c5f9c42` commit’ine dayanıyordu ve Personal_Task_App’i hedef olarak önermişti. Kullanıcı farklı bir proje kullanacağını ve çalışma dalının güncel olduğunu belirtti. Ödev değerlendirmesi `develop-area` dalındaki `525531a` üzerinden yenilendi. Ayrı proje detay sayfası, JWT ile korunan tek admin girişi ve SHA kopyalama mevcut kapsamda. Kullanıcı kararı, uygulama önerisi ve doğrulama sonuçları [durum kaydında](STATUS.md#2026-12-07--iki-ödevin-güncel-dala-göre-değerlendirilmesi).
+
 ## 2026-11-19 — Tek admin girişi Spring Security JWT’ye geçti
 
 Kullanıcı mevcut tek admin hesabı için `C:\Ders\KisiselDerslerim\jwt` projesini referans gösterdi. Sunucu oturumundan JWT çerezine geçildi. Ders projesindeki imzalama ve filtre yapısı OpsBridge’in mevcut BCrypt, CSRF ve çıkış akışına uyarlandı. Seçilen ek özellik, GitHub geçmişinden tam commit SHA’sını kopyalama oldu. Otomatik test ve yerel Chrome doğrulamasının ayrıntıları [STATUS](STATUS.md#2026-11-19--tek-admin-girişi-jwt-ile-korunuyor) kaydında.

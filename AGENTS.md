@@ -3,8 +3,8 @@
 ## Çalışma alanları
 
 - Ana geliştirme projesi bu depodur: `C:\Yazılım\DevOpsSystemMonitoring\OpsBridge`. Kullanıcı 2026-11-04 tarihinde bu yolu açıkça belirtti.
-- Referans/izlenen uygulama ayrı depodadır: `C:\Yazılım\Personal_Task_App`. Oradaki taskApp, Jenkins ve Docker dosyalarını bu deponun mevcut uygulama kodu sanma.
-- Kod yazım referansı `C:\Yazılım\Sozluk_Uygulamasi` projesidir. Kaynak kodunun yerel kopyası `.reference-code/Sozluk_Uygulamasi/` altındadır ve Git tarafından izlenmez. Bu proje ile izlenen Personal_Task_App'in rolleri farklıdır.
+- İlk izlenen referans uygulama ayrı depodadır: `C:\Yazılım\Personal_Task_App`. Oradaki taskApp, Jenkins ve Docker dosyalarını bu deponun mevcut uygulama kodu sanma. İki ödev için farklı bir hedef uygulama kullanılacak. [Güncel kapsam](.wiki/CONTEXT.md#2026-12-07--iki-ödev-için-hedef-uygulama)
+- Kod yazım referansı `C:\Yazılım\Sozluk_Uygulamasi` projesidir. Kaynak kodunun yerel kopyası `.reference-code/Sozluk_Uygulamasi/` altındadır ve Git tarafından izlenmez.
 - Bu deponun ilerleyişi için buradaki `.wiki` kayıtlarını güncel tut. Diğer depodaki hafıza kopyalarının kendiliğinden senkron olduğunu varsayma.
 
 ## Kalıcı bağlam

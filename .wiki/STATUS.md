@@ -1,6 +1,20 @@
 # Güncel durum ve devam noktası
 
-Son güncelleme: **2026-11-19 — Europe/Istanbul**
+Son güncelleme: **2026-12-07 — Europe/Istanbul**
+
+## 2026-12-07 — İki ödevin güncel dala göre değerlendirilmesi
+
+Önceki değerlendirme `main` dalındaki `c5f9c42` kaynaklarına dayanıyordu. Kayıtlar, kullanıcının güncel çalışma dalı olan `develop-area` üzerindeki `525531a` incelenerek güncellendi. **Kullanıcı kararı:** OpsBridge iki ödev için farklı bir web uygulamasını izleyecek. Personal_Task_App önceki entegrasyonların referansıdır. [Hedef uygulama kararı](CONTEXT.md#2026-12-07--iki-ödev-için-hedef-uygulama)
+
+| Güncel başlangıç noktası | Ödevlere etkisi |
+|---|---|
+| Tek admin girişi BCrypt parola doğrulaması, HttpOnly JWT çerezi ve CSRF koruması kullanıyor. | Panelin erişim denetimi mevcut. Dağıtımı güvenlik bulgusuna göre durduracak kural Jenkins tarafında geliştirilecek. [Güvenlik yapılandırması](../backend/src/main/java/com/yhcanbay/opsbridge/config/SecurityConfig.java) |
+| Proje listesi ve detay sayfası ayrıldı. Profil ayarları aynı pencerede düzenlenebiliyor. GitHub geçmişinde tam commit SHA’sı görüntülenip kopyalanabiliyor. | Yeni hedef, GitHub deposu, Jenkins job yolu ve Docker Compose proje etiketiyle ayrı bir profil olarak eklenebilir. SHA kopyalama, paneldeki commit ile Jenkins build’ini elle karşılaştırmayı kolaylaştırır. Çalışan image’ın build ile otomatik eşleştirilmesi açık. [Proje detayı](../frontend/src/pages/ProjectDetailsPage.jsx), [GitHub geçmişi](../frontend/src/components/projects/GitHistory.jsx) |
+| Jenkins ekranı seçilen build’in aşamalarını ve yayımlanmış JUnit özetini salt okunur gösteriyor. Docker ekranı çalışan container’ın image kimliğini okuyabiliyor. HTTP Health kartı OpsBridge’in kendi Actuator yanıtını gösteriyor. | Yeni hedefin Jenkins raporları mevcut ekranı kullanabilir. AI ve güvenlik raporlarını, ayrıca dağıtımı engelleme gerekçesini ekranda gösterme öneri kapsamında. Hedef uygulamanın sağlık durumu kendi uç noktasından ayrıca doğrulanmalı. [Jenkins servisi](../backend/src/main/java/com/yhcanbay/opsbridge/service/impl/JenkinsServiceImpl.java), [Docker mapper](../backend/src/main/java/com/yhcanbay/opsbridge/mapper/DockerMapper.java), [HTTP health isteği](../frontend/src/services/projectService.js) |
+
+**Ödev kapsamı ve öneri.** Paylaşılan Ödev 2 duyurusu push ile başlayan bir akışta birim, entegrasyon, tarayıcı ve AI ajanı testlerinden sonra dağıtım ve doğrulama istiyor. Zorunlu bir aşama başarısız olduğunda dağıtım durmalı. Ödev 1 için eldeki kapsam kullanıcının DevSecOps hedefidir. Codex önerisi, seçilecek uygulamanın Jenkins akışında testleri ve dağıtıma aday image’ın güvenlik taramasını çalıştırmak. AI ajanı bir işlevsel test senaryosu seçip geçici test ortamında çalıştırır. Jenkins karar verir ve raporları yayımlar. OpsBridge seçilen build’de test sonuçlarını, ajanın gözlemini, güvenlik bulgusunu ve dağıtım kararının gerekçesini gösterir. Tarama politikası ve test senaryoları hedef proje seçilince belirlenir. [Önceki güvenlik planı](../docs/ROADMAP.md#vizeden-sonra-güvenlik-ve-final)
+
+**Bu incelemede doğrulananlar.** `525531a` commit’inin geçici kopyasında Java 21 ile `mvn verify` 101 testle ve `npm test` 54 testle geçti. `npm run format:check` ve `npm run build` başarılı. Backend testlerinde H2, arayüz testlerinde jsdom kullanıldı. Canlı Jenkins bağlantısı, push ile tetikleme, hedef Docker container’ları ve dağıtım bu turda sınanmadı. Güncelleme proje belgeleriyle sınırlı.
 
 ## 2026-11-19 — Tek admin girişi JWT ile korunuyor
 
@@ -280,6 +294,5 @@ Varsayılan OpsBridge portları: arayüz **5174**, backend **8082**, DB **5433**
 
 ## Önerilen devam noktası
 
-1. Yerel Docker Engine erişilebilir olduğunda mevcut Personal_Task_App profilinin etiketiyle salt okunur Docker ayrıntı ekranını canlı veride doğrula. [Kurulum](../README.md#docker-bağlantısını-kullanma)
-2. Kullanıcının Jenkins testi tamamlandığında [envanterdeki çalışma sınırına](../docs/PERSONAL_TASK_APP.md) uyarak referans DB/API/arayüz ve deployment zincirini doğrula. Kimlik doğrulanmış Jenkins API erişimini ayrıca kontrol et.
-3. Sonraki ürün kapsamını kullanıcının yeni önceliğiyle seç. [Devam planı](../docs/ROADMAP.md)
+1. Hedef uygulama seçildiğinde kaynak deposunu, bir kullanıcı akışını, mevcut testlerini ve Jenkins/Docker kurulumunu incele.
+2. Hedefi ayrı bir OpsBridge profiliyle bağla. İlk doğrulama için bir başarılı ve bir başarısız build’in aşamalarını ve JUnit raporunu mevcut Jenkins ekranında göster. [Jenkins kurulumu](../README.md#jenkins-bağlantısını-kullanma)
