@@ -1,7 +1,6 @@
 package com.yhcanbay.opsbridge.controller;
 
-import java.security.Principal;
-
+import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -14,5 +13,5 @@ public interface IAuthController {
     CsrfResponse getCsrfToken(CsrfToken csrfToken);
 
     @GetMapping("/me")
-    UserResponse getCurrentUser(Principal principal);
+    UserResponse getCurrentUser(Authentication authentication);
 }

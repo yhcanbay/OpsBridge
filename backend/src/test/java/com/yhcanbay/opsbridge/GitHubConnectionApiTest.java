@@ -127,6 +127,34 @@ class GitHubConnectionApiTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
+    void recordsSharedConnectionRotationForEveryLinkedProjectWithoutTokens() throws Exception {
+        mockAccount(42, "example");
+        String connectionId = createConnection("Ortak", "previous-test-token");
+        HttpResponse<String> branches = response(200, "[]");
+        when(gitHubHttpClient.<String>send(any(HttpRequest.class), any())).thenReturn(branches);
+        UUID firstProject = UUID.fromString(createProject("First shared project", connectionId));
+        UUID secondProject = UUID.fromString(createProject("Second shared project", connectionId));
+
+        mockAccount(42, "example");
+        mvc.perform(put("/api/github-connections/" + connectionId).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(connectionRequest("Yenilenmiş bağlantı", "rotated-test-token")))
+                .andExpect(status().isOk());
+        entityManager.flush();
+
+        for (UUID projectId : List.of(firstProject, secondProject)) {
+            String changes = jdbc.queryForObject(
+                    "select changes from project_audit_logs where project_id = ? and action = ?",
+                    String.class, projectId, "GITHUB_CONNECTION_UPDATED");
+            assertThat(changes).doesNotContain("previous-test-token", "rotated-test-token");
+            JsonNode change = json.readTree(changes);
+            assertThat(change.path("credentialRotated").asBoolean()).isTrue();
+            assertThat(change.path("connectionName").path("before").asString()).isEqualTo("Ortak");
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
     void invalidTokenAndUpstreamFailureDoNotCreateConnectionsOrExposeDetails() throws Exception {
         HttpResponse<String> unauthorized = response(401, "private upstream body");
         when(gitHubHttpClient.<String>send(any(HttpRequest.class), any())).thenReturn(unauthorized);

@@ -2,13 +2,25 @@
 
 Son güncelleme: **2026-12-07 — Europe/Istanbul**
 
+## 2026-12-07 — Rol bazlı yetkilendirme ve proje denetim kayıtları
+
+Kullanıcı üç rol ve proje değişikliklerinin DB’de kullanıcı bazında tutulmasını istedi. VIEWER proje, GitHub, Jenkins ve Docker verisini okur. OPERATOR mevcut profilin adını, ortamını, aktifliğini, yeteneklerini, Jenkins job yolunu ve Docker etiketini günceller. Bağlantı adresleri, GitHub hesapları, profil ekleme ve silme, kullanıcı oluşturma ve rol değiştirme ADMIN’e aittir. Bu alan ve işlem seçimi mevcut işlevlere göre yapılan uygulama kararıdır. Roller tüm projelere uygulanır. [Rol tablosu](../README.md#roller-ve-denetim-kayıtları)
+
+JWT ve CSRF akışı üzerinden giriş devam eder. Kurulum yöneticisi ortam yapılandırmasından yüklenir. Yeni kullanıcılar BCrypt parola özetiyle `opsbridge_users` tablosundadır. JWT filtresi yetkiyi her istekte güncel hesaptan okur. ADMIN için React’te **Kullanıcılar** ekranı vardır. Yönetici dışındaki profil yanıtlarında bağlantı URL’lerinin sorgu ve fragment parçaları gizlenir. [Kullanıcı servisi](../backend/src/main/java/com/yhcanbay/opsbridge/service/impl/UserServiceImpl.java), [kullanıcı ekranı](../frontend/src/pages/UsersPage.jsx)
+
+Sürüm V7 proje denetim tablosunu ekler. Profil ekleme, alan değişikliği, silme ve projeye bağlı GitHub bağlantısını güncelleme aynı transaction içinde kullanıcı adı, proje kimliği, işlem, zaman ve güvenli alan değişiklikleriyle kaydedilir. Profil silinse de geçmiş sorgulanabilir. Token değeri yerine yenileme bilgisi saklanır. Değişiklik oluşturmayan ve reddedilen istekler proje değişikliği kaydı üretmez. [V7 migration](../backend/src/main/resources/db/migration/V7__add_users_and_project_audit.sql), [denetim servisi](../backend/src/main/java/com/yhcanbay/opsbridge/service/impl/ProjectAuditService.java)
+
+**Doğrulama.** Java 21 ile `mvn verify` H2’de ve geçici PostgreSQL 16.15 ile ayrı ayrı **105 testle** geçti. H2’de mevcut V6 verisi korunarak V7 geçişi doğrulandı. Testler aynı JWT ile rol değişikliği, yetkisiz isteklerin reddi, URL ve token maskeleme, değişiklik alanları, silme sonrası geçmiş ve paylaşılan GitHub bağlantısının bağlı projelere kaydını kapsıyor. `npm test` **58 testle**, biçim kontrolü ve üretim derlemesi başarılı. Frontend kontrolleri jsdom ile yapıldı. Canlı dağıtım ve gerçek Jenkins/Docker bağlantıları bu çalışmada sınanmadı.
+
+**Yerel giriş doğrulaması.** Kullanıcının isteğiyle yerel OpsBridge PostgreSQL veritabanına bir ADMIN hesabı eklendi. Çalışan backend’de CSRF ve JWT giriş akışı tamamlandı. `/api/auth/me` veritabanından yüklenen hesabın ADMIN rolünü döndürdü.
+
 ## 2026-12-07 — İki ödevin güncel dala göre değerlendirilmesi
 
 Önceki değerlendirme `main` dalındaki `c5f9c42` kaynaklarına dayanıyordu. Kayıtlar, kullanıcının güncel çalışma dalı olan `develop-area` üzerindeki `525531a` incelenerek güncellendi. **Kullanıcı kararı:** OpsBridge iki ödev için farklı bir web uygulamasını izleyecek. Personal_Task_App önceki entegrasyonların referansıdır. [Hedef uygulama kararı](CONTEXT.md#2026-12-07--iki-ödev-için-hedef-uygulama)
 
 | Güncel başlangıç noktası | Ödevlere etkisi |
 |---|---|
-| Tek admin girişi BCrypt parola doğrulaması, HttpOnly JWT çerezi ve CSRF koruması kullanıyor. | Panelin erişim denetimi mevcut. Dağıtımı güvenlik bulgusuna göre durduracak kural Jenkins tarafında geliştirilecek. [Güvenlik yapılandırması](../backend/src/main/java/com/yhcanbay/opsbridge/config/SecurityConfig.java) |
+| İncelenen `525531a` commit’inde tek admin girişi BCrypt, HttpOnly JWT çerezi ve CSRF kullanıyordu. Rol bazlı erişim bu değerlendirmeden sonra eklendi. | Dağıtımı güvenlik bulgusuna göre durduracak kural Jenkins tarafında geliştirilecek. [Güvenlik yapılandırması](../backend/src/main/java/com/yhcanbay/opsbridge/config/SecurityConfig.java) |
 | Proje listesi ve detay sayfası ayrıldı. Profil ayarları aynı pencerede düzenlenebiliyor. GitHub geçmişinde tam commit SHA’sı görüntülenip kopyalanabiliyor. | Yeni hedef, GitHub deposu, Jenkins job yolu ve Docker Compose proje etiketiyle ayrı bir profil olarak eklenebilir. SHA kopyalama, paneldeki commit ile Jenkins build’ini elle karşılaştırmayı kolaylaştırır. Çalışan image’ın build ile otomatik eşleştirilmesi açık. [Proje detayı](../frontend/src/pages/ProjectDetailsPage.jsx), [GitHub geçmişi](../frontend/src/components/projects/GitHistory.jsx) |
 | Jenkins ekranı seçilen build’in aşamalarını ve yayımlanmış JUnit özetini salt okunur gösteriyor. Docker ekranı çalışan container’ın image kimliğini okuyabiliyor. HTTP Health kartı OpsBridge’in kendi Actuator yanıtını gösteriyor. | Yeni hedefin Jenkins raporları mevcut ekranı kullanabilir. AI ve güvenlik raporlarını, ayrıca dağıtımı engelleme gerekçesini ekranda gösterme öneri kapsamında. Hedef uygulamanın sağlık durumu kendi uç noktasından ayrıca doğrulanmalı. [Jenkins servisi](../backend/src/main/java/com/yhcanbay/opsbridge/service/impl/JenkinsServiceImpl.java), [Docker mapper](../backend/src/main/java/com/yhcanbay/opsbridge/mapper/DockerMapper.java), [HTTP health isteği](../frontend/src/services/projectService.js) |
 
@@ -289,7 +301,7 @@ Varsayılan OpsBridge portları: arayüz **5174**, backend **8082**, DB **5433**
 - Windows Maven wrapper'ın ilk Maven indirmesi ağ/bağlantı hatası verdi. Wrapper dosyaları mevcut; başarılı testler kurulu `mvn` ile yapıldı. README bu ayrımı belirtir.
 - Yerleşik Node REPL sunulmadı; gerçek Chrome doğrulaması geçici Playwright kitaplığıyla tamamlandı. Bu kontrol Chrome ile sınırlı; farklı tarayıcı/cihazlar ve kapsamlı erişilebilirlik denetimi yapılmadı.
 - Personal_Task_App için Jenkins 8081/job/branch ve Compose proje etiketi geçmiş incelemede görüldü. Kimlik doğrulanmış Jenkins erişimi, webhook/ngrok, canlı Docker okuması ve sistemler arası erişim ortamda doğrulanmayı bekliyor.
-- İzlenen uygulamadan sağlık verisi, build tetikleme, audit, ayrıntılı RBAC ve tarama/security gate açık ürün kapsamlarıdır.
+- İzlenen uygulamadan sağlık verisi, build tetikleme ve tarama sonucuna bağlı dağıtım kararı açık ürün kapsamlarıdır.
 - Commit, push veya haricî yayın yapılmadı.
 
 ## Önerilen devam noktası

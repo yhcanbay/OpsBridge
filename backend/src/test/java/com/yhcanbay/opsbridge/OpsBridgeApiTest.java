@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -26,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -57,6 +59,7 @@ class OpsBridgeApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JwtService jwtService;
+    @Autowired JdbcTemplate database;
 
     @MockitoBean HttpClient gitHubHttpClient;
     @MockitoBean DockerClient dockerClient;
@@ -290,15 +293,120 @@ class OpsBridgeApiTest {
 
     @Test
     @WithMockUser(roles = "VIEWER")
-    void nonAdminCannotManageProfiles() throws Exception {
-        mvc.perform(get("/api/projects")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/projects/" + REFERENCE_ID + "/git")).andExpect(status().isForbidden());
+    void viewerCanReadProjectsButCannotManageProfilesOrUsers() throws Exception {
+        String path = "/api/projects/" + REFERENCE_ID;
+        mvc.perform(get("/api/projects")).andExpect(status().isOk());
+        mvc.perform(get(path)).andExpect(status().isOk());
+        mvc.perform(get("/api/users")).andExpect(status().isForbidden());
         mvc.perform(
                         post("/api/projects")
                                 .with(validCsrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(project("Blocked", "[]", true)))
                 .andExpect(status().isForbidden());
+        mvc.perform(put(path).with(validCsrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(project("Blocked", "[]", true))).andExpect(status().isForbidden());
+        mvc.perform(delete(path).with(validCsrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void roleChangesApplyToExistingJwtAndSuccessfulProjectChangesAreAudited() throws Exception {
+        Cookie admin = login();
+        String username = "audit-user-" + UUID.randomUUID();
+        String password = "role-test-password";
+        String userRequest = """
+                {"username":"%s","password":"%s","role":"VIEWER"}
+                """.formatted(username, password);
+        mvc.perform(post("/api/users").cookie(admin).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(userRequest))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("VIEWER"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        mvc.perform(post("/api/users").cookie(admin).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(userRequest))
+                .andExpect(status().isConflict());
+        String passwordHash = database.queryForObject(
+                "select password_hash from opsbridge_users where username = ?", String.class, username);
+        assertThat(passwordHash).startsWith("$2a$").doesNotContain(password);
+
+        Cookie member = login(username, password);
+        mvc.perform(get("/api/auth/me").cookie(member))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("VIEWER"));
+        mvc.perform(post("/api/users").cookie(member).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(userRequest))
+                .andExpect(status().isForbidden());
+
+        String location = mvc.perform(post("/api/projects").cookie(admin).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(project("Audit before", "[]", true)
+                                .replace("\"healthUrl\":null", "\"healthUrl\":\"http://app.test/status?token=secret-query\"")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+        UUID projectId = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
+        String changedProject = project("Audit after", "[\"HEALTH_VIEW\"]", false)
+                .replace("\"healthUrl\":null", "\"healthUrl\":\"http://app.test/status\"");
+        mvc.perform(get(location).cookie(member)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.healthUrl").value("http://app.test/status"));
+        mvc.perform(put(location).cookie(member).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(changedProject))
+                .andExpect(status().isForbidden());
+
+        setRole(admin, username, "OPERATOR");
+        mvc.perform(get("/api/auth/me").cookie(member))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("OPERATOR"));
+        mvc.perform(put(location).cookie(member).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(changedProject.replace("https://example.com/repo", "https://example.com/other")))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(location).cookie(member).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(changedProject))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Audit after"))
+                .andExpect(jsonPath("$.healthUrl").value("http://app.test/status"));
+        mvc.perform(get(location).cookie(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.healthUrl").value("http://app.test/status?token=secret-query"));
+        mvc.perform(put(location).cookie(member).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(changedProject))
+                .andExpect(status().isOk());
+        mvc.perform(delete(location).cookie(member).with(validCsrf()))
+                .andExpect(status().isForbidden());
+        setRole(admin, username, "VIEWER");
+        mvc.perform(put(location).cookie(member).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(changedProject))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(location).cookie(admin).with(validCsrf())).andExpect(status().isNoContent());
+
+        List<Map<String, Object>> audit = database.queryForList(
+                "select actor_username, action, changes from project_audit_logs where project_id = ? order by occurred_at",
+                projectId);
+        assertThat(audit).extracting(row -> row.get("action"))
+                .containsExactly("PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED");
+        assertThat(audit).extracting(row -> row.get("actor_username")).containsExactly("admin", username, "admin");
+        assertThat(audit.toString()).doesNotContain("secret-query");
+        JsonNode changes = json.readTree((String) audit.get(1).get("changes"));
+        assertThat(changes.path("name").path("before").asString()).isEqualTo("Audit before");
+        assertThat(changes.path("name").path("after").asString()).isEqualTo("Audit after");
+        assertThat(changes.path("enabled").path("after").asBoolean()).isFalse();
+        assertThat(changes.path("capabilities").path("after").get(0).asString()).isEqualTo("HEALTH_VIEW");
+    }
+
+    @Test
+    void configuredAdminRoleCannotBeChanged() throws Exception {
+        Cookie admin = login();
+        mvc.perform(put("/api/users/admin/role").cookie(admin).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"VIEWER\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/users").cookie(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].username").value("admin"))
+                .andExpect(jsonPath("$[0].configurationManaged").value(true));
+    }
+
+    private void setRole(Cookie admin, String username, String role) throws Exception {
+        mvc.perform(put("/api/users/" + username + "/role").cookie(admin).with(validCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"" + role + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value(role));
     }
 
     @Test
@@ -433,6 +541,10 @@ class OpsBridgeApiTest {
     }
 
     private Cookie login() throws Exception {
+        return login("admin", "integration-test-only");
+    }
+
+    private Cookie login(String username, String password) throws Exception {
         MvcResult initial = csrfToken();
         JsonNode token = json.readTree(initial.getResponse().getContentAsString());
         Cookie csrfCookie = initial.getResponse().getCookie("OPSBRIDGE_CSRF");
@@ -443,8 +555,8 @@ class OpsBridgeApiTest {
                                         .header(
                                                 token.get("headerName").asText(),
                                                 token.get("token").asText())
-                                        .param("username", "admin")
-                                        .param("password", "integration-test-only"))
+                                        .param("username", username)
+                                        .param("password", password))
                         .andExpect(status().isNoContent())
                         .andExpect(cookie().httpOnly("OPSBRIDGE_AUTH", true))
                         .andExpect(cookie().sameSite("OPSBRIDGE_AUTH", "Strict"))

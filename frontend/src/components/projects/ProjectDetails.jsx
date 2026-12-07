@@ -28,9 +28,11 @@ function ProjectDetails({ project, onEdit, onDelete, deleting }) {
                         {project.repositoryUrl} ↗
                     </a>
                 </div>
-                <button className="button secondary" onClick={onEdit} disabled={deleting}>
-                    Profili düzenle
-                </button>
+                {onEdit && (
+                    <button className="button secondary" onClick={onEdit} disabled={deleting}>
+                        Profili düzenle
+                    </button>
+                )}
             </header>
             <div className="detail-section">
                 <div className="section-heading">
@@ -86,9 +88,11 @@ function ProjectDetails({ project, onEdit, onDelete, deleting }) {
                 <span className="small muted">
                     Son profil güncellemesi · {new Date(project.updatedAt).toLocaleString('tr-TR')}
                 </span>
-                <button className="text-button danger" onClick={onDelete} disabled={deleting}>
-                    {deleting ? 'Siliniyor…' : 'Profili sil'}
-                </button>
+                {onDelete && (
+                    <button className="text-button danger" onClick={onDelete} disabled={deleting}>
+                        {deleting ? 'Siliniyor…' : 'Profili sil'}
+                    </button>
+                )}
             </footer>
         </section>
     )

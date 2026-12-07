@@ -2,6 +2,10 @@
 
 Son güncelleme: **2026-12-07 — Europe/Istanbul**
 
+## 2026-12-07 — Güvenlik taramasından önce rol ve denetim
+
+Kullanıcı VIEWER’ın süreçleri izlemesini, OPERATOR’ün gerekli yerlerde elle düzeltme yapabilmesini, ADMIN’in kullanıcı oluşturup rol atayabilmesini istedi. Her başarılı proje değişikliği kullanıcıyla ilişkilendirilerek veritabanında tutulacak. Rol yönetimi ve denetim kaydı, güvenlik taraması çalışmalarından önce ele alındı. [Uygulanan izinler ve doğrulama](STATUS.md#2026-12-07--rol-bazlı-yetkilendirme-ve-proje-denetim-kayıtları)
+
 ## 2026-12-07 — İki ödev için hedef uygulama
 
 Kullanıcı, DevSecOps ve CI/CD ile yapay zekâ destekli test otomasyonu ödevlerinde Personal_Task_App yerine farklı bir web uygulaması kullanacağını belirtti. OpsBridge bu uygulamanın GitHub, Jenkins ve Docker verilerini mevcut proje profili üzerinden izleyen paneldir. Personal_Task_App önceki entegrasyon çalışmalarının referansıdır. Hedef uygulamanın adı ve deposu henüz paylaşılmadı. [Güncel kapsam ve doğrulama](STATUS.md#2026-12-07--iki-ödevin-güncel-dala-göre-değerlendirilmesi)
@@ -69,7 +73,7 @@ Bu modelde yerel Git deposu, dosya yolları ve Docker kaynakları sunucuya aitti
 
 Kaynaklarda mevcut Compose DB, API ve arayüzü tek kurulumda toplar. Host portları `127.0.0.1` ile sınırlıdır. Dış URL yayını sonraki adımdır. Entegrasyonların durumu ve canlı doğrulama sınırları [STATUS](STATUS.md) kaydında tutulur.
 
-**2026-11-19 erişim kararı:** OpsBridge'de tek admin hesabı ve tek giriş akışı devam eder. Kullanıcı Spring Security JWT uygulamasının `C:\Ders\KisiselDerslerim\jwt` ders projesine dayanmasını istedi. Yol haritasındaki ek roller ilerisi için öneri durumundadır. [Geliştirme rehberi](../docs/DEVELOPMENT_GUIDE.md#tek-admin-hesabı-ve-jwt)
+**2026-11-19 erişim kararı:** JWT’ye geçiş sırasında tek admin hesabı ve giriş akışı korundu. Kullanıcı Spring Security JWT uygulamasının `C:\Ders\KisiselDerslerim\jwt` ders projesine dayanmasını istedi. 7 Aralık’ta giriş, veritabanındaki rollere genişletildi. [Geliştirme rehberi](../docs/DEVELOPMENT_GUIDE.md#tek-admin-hesabı-ve-jwt)
 
 **2026-11-07 karşılaştırma sonrası kullanıcı açıklaması:** Mimari/CI-CD metniyle yaptığımız karşılaştırmayı okudu, çakışan bir durum görmediğini belirtti ve mevcut durumu güncellememizi istedi. İki uygulama ayrımı, Jenkins'in otomasyon ve OpsBridge'in takip/yönetim rolü ile push → main → yapılandırılmış Jenkins → test/build → deploy hedef akışı, açıklanan sınırlarla mevcut modelle uyumlu kabul edildi. Bu, tam iki container, gelecekte farklı sunuculara geçiş, proje adının DevOpsTakip olarak değiştirilmesi veya henüz doğrulanmamış entegrasyonların tamamlandığı kararı değildir. Güncel özet ve sıradaki Git görünürlüğü işi STATUS/roadmap'te tutulur.
 

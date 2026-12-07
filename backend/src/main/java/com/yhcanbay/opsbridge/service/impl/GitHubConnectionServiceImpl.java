@@ -9,7 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.yhcanbay.opsbridge.dto.request.GitHubConnectionRequest;
 import com.yhcanbay.opsbridge.dto.response.GitHubConnectionResponse;
 import com.yhcanbay.opsbridge.entity.GitHubConnection;
+import com.yhcanbay.opsbridge.entity.ProjectProfile;
+import com.yhcanbay.opsbridge.enums.ProjectAuditAction;
 import com.yhcanbay.opsbridge.exception.GitHubConnectionInUseException;
 import com.yhcanbay.opsbridge.exception.GitHubConnectionNotFoundException;
 import com.yhcanbay.opsbridge.exception.GitHubException;
@@ -46,6 +50,7 @@ public class GitHubConnectionServiceImpl implements IGitHubConnectionService {
     private final BytesEncryptor gitHubTokenEncryptor;
     private final HttpClient gitHubHttpClient;
     private final ObjectMapper objectMapper;
+    private final ProjectAuditService projectAuditService;
 
     @Override
     public List<GitHubConnectionResponse> getAllConnections() {
@@ -80,7 +85,10 @@ public class GitHubConnectionServiceImpl implements IGitHubConnectionService {
     @Override
     @Transactional
     public GitHubConnectionResponse updateConnection(UUID connectionId, GitHubConnectionRequest request) {
-        GitHubConnection connection = findConnectionById(connectionId);
+        GitHubConnection connection = connectionRepository.findForUpdateById(connectionId)
+                .orElseThrow(GitHubConnectionNotFoundException::new);
+        String oldName = connection.getName();
+        String oldAccount = connection.getAccountLogin();
         String token = normalizeToken(request.getToken());
 
         if (!token.isBlank()) {
@@ -94,6 +102,24 @@ public class GitHubConnectionServiceImpl implements IGitHubConnectionService {
 
         connection.setName(request.getName().trim());
         GitHubConnection updatedConnection = connectionRepository.saveAndFlush(connection);
+        Map<String, Object> changes = new LinkedHashMap<>();
+        if (!oldName.equals(updatedConnection.getName())) {
+            changes.put("connectionName", Map.of("before", oldName, "after", updatedConnection.getName()));
+        }
+        if (!oldAccount.equals(updatedConnection.getAccountLogin())) {
+            changes.put("accountLogin", Map.of("before", oldAccount, "after", updatedConnection.getAccountLogin()));
+        }
+        if (!token.isBlank()) {
+            changes.put("credentialRotated", true);
+        }
+        if (!changes.isEmpty()) {
+            changes.put("githubConnectionId", connectionId);
+            List<ProjectProfile> projects = projectRepository.findByGithubConnectionId(connectionId);
+            for (ProjectProfile project : projects) {
+                projectAuditService.recordChange(project.getId(), project.getName(),
+                        ProjectAuditAction.GITHUB_CONNECTION_UPDATED, changes);
+            }
+        }
         return connectionMapper.toDto(updatedConnection);
     }
 

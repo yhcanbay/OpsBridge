@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CAPABILITY_LABELS, EMPTY_PROJECT } from '../../constants/projectProfile.js'
 import GitHubConnectionSelector from './GitHubConnectionSelector.jsx'
 
-function ProjectForm({ project, onSave, onClose }) {
+function ProjectForm({ project, onSave, onClose, canEditConnections = true }) {
     const dialog = useRef(null)
     const [values, setValues] = useState(() => ({ ...EMPTY_PROJECT, ...project }))
     const [error, setError] = useState('')
@@ -188,6 +188,7 @@ function ProjectForm({ project, onSave, onClose }) {
                                     </span>
                                     <input
                                         name="repositoryUrl"
+                                        readOnly={!canEditConnections}
                                         value={values.repositoryUrl ?? ''}
                                         onChange={handleChange}
                                         type="url"
@@ -214,22 +215,31 @@ function ProjectForm({ project, onSave, onClose }) {
                                 </label>
                             </div>
                         </div>
-                        <GitHubConnectionSelector
-                            connectionId={values.githubConnectionId}
-                            onChange={handleConnectionChange}
-                            onBusyChange={setIsConnectionBusy}
-                            onEditingChange={setIsEditingConnection}
-                            fieldError={fieldErrors.githubConnectionId}
-                            disabled={isSaving}
-                        />
+                        {canEditConnections && (
+                            <GitHubConnectionSelector
+                                connectionId={values.githubConnectionId}
+                                onChange={handleConnectionChange}
+                                onBusyChange={setIsConnectionBusy}
+                                onEditingChange={setIsEditingConnection}
+                                fieldError={fieldErrors.githubConnectionId}
+                                disabled={isSaving}
+                            />
+                        )}
                         <h3 className="form-section-heading">
                             İzleme ayarları <span className="muted optional">İsteğe bağlı</span>
                         </h3>
+                        {!canEditConnections && (
+                            <p className="muted small">
+                                Depo ve bağlantı adreslerini, ayrıca GitHub hesabını yönetici
+                                değiştirir.
+                            </p>
+                        )}
                         <div className="form-grid">
                             <label className="field">
                                 <span>Jenkins URL / referansı</span>
                                 <input
                                     name="jenkinsBaseUrlRef"
+                                    readOnly={!canEditConnections}
                                     aria-label="Jenkins URL / referansı"
                                     value={values.jenkinsBaseUrlRef ?? ''}
                                     onChange={handleChange}
@@ -298,6 +308,7 @@ function ProjectForm({ project, onSave, onClose }) {
                                     <span>HTTP health URL</span>
                                     <input
                                         name="healthUrl"
+                                        readOnly={!canEditConnections}
                                         value={values.healthUrl ?? ''}
                                         onChange={handleChange}
                                         type="url"

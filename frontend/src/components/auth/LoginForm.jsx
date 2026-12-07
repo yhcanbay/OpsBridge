@@ -57,9 +57,7 @@ function LoginForm() {
             </section>
             <section className="login-panel">
                 <form className="login-form" onSubmit={handleSubmit}>
-                    <p className="eyebrow">YÖNETİCİ ERİŞİMİ</p>
                     <h2>Çalışma alanına giriş</h2>
-                    <p className="muted">Devam etmek için yönetici hesabınızı kullanın.</p>
                     <label htmlFor="username">Kullanıcı adı</label>
                     <input
                         id="username"
@@ -84,9 +82,6 @@ function LoginForm() {
                     <button className="button primary" disabled={isLoggingIn}>
                         {isLoggingIn ? 'Giriş yapılıyor…' : 'Giriş yap →'}
                     </button>
-                    <p className="login-help">
-                        Hesap bilgileri kurulum sırasında <code>.env</code> dosyasında belirlenir.
-                    </p>
                 </form>
             </section>
         </main>

@@ -2,6 +2,10 @@
 
 Tarihler kullanıcı saat dilimi **Europe/Istanbul** esas alınarak yazılır. Bu dosya önemli gelişmelerin özetidir; ham sohbet ve komut çıktısı arşivi değildir.
 
+## 2026-12-07 — JWT girişine roller ve DB denetim kaydı eklendi
+
+Kullanıcı güvenlik taraması öncesinde VIEWER, OPERATOR ve ADMIN rollerini ve kimin hangi projede neyi değiştirdiğinin saklanmasını istedi. Kurulum yöneticisi mevcut ortam hesabını kullanmaya devam ediyor. Yeni hesaplar Flyway V7 ile eklenen tabloda tutuluyor. Aynı migration proje değişiklikleri için denetim tablosunu ekliyor. [Kapsam ve doğrulama](STATUS.md#2026-12-07--rol-bazlı-yetkilendirme-ve-proje-denetim-kayıtları)
+
 ## 2026-12-07 — Ödev kapsamı güncel çalışma dalına işlendi
 
 İlk değerlendirme `main` dalındaki `c5f9c42` commit’ine dayanıyordu ve Personal_Task_App’i hedef olarak önermişti. Kullanıcı farklı bir proje kullanacağını ve çalışma dalının güncel olduğunu belirtti. Ödev değerlendirmesi `develop-area` dalındaki `525531a` üzerinden yenilendi. Ayrı proje detay sayfası, JWT ile korunan tek admin girişi ve SHA kopyalama mevcut kapsamda. Kullanıcı kararı, uygulama önerisi ve doğrulama sonuçları [durum kaydında](STATUS.md#2026-12-07--iki-ödevin-güncel-dala-göre-değerlendirilmesi).

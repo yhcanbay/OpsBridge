@@ -7,6 +7,7 @@ import ProjectsPage from '../pages/ProjectsPage.jsx'
 import ProjectDetailsPage from '../pages/ProjectDetailsPage.jsx'
 import JenkinsDetailsPage from '../pages/JenkinsDetailsPage.jsx'
 import DockerDetailsPage from '../pages/DockerDetailsPage.jsx'
+import UsersPage from '../pages/UsersPage.jsx'
 
 function App() {
     return (
@@ -19,6 +20,7 @@ function App() {
                     <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
                     <Route path="/projects/:projectId/jenkins" element={<JenkinsDetailsPage />} />
                     <Route path="/projects/:projectId/docker" element={<DockerDetailsPage />} />
+                    <Route path="/users" element={<UsersPage />} />
                 </Route>
             </Route>
             <Route path="*" element={<NotFoundPage />} />

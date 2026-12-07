@@ -17,7 +17,7 @@
 
 ## Kod düzeni ve geliştirme becerileri
 
-- **2026-11-07 çalışma modeli:** OpsBridge takip edilen uygulamayla aynı sunucuda ayrı bir servis olarak çalışır; kullanıcı uzaktan yalnızca tarayıcıdaki OpsBridge URL'sine admin girişi yapar. Yerel Git/Docker yolları bu sunucuya aittir. Farklı sunuculara merkezi SSH/agent yönetimi ekleme. URL/HTTPS üzerinden yayınlama en son yapılacak ayrı iştir; bugünkü localhost portlarını bu kararla açma. Ayrıntı: [mimari](docs/ARCHITECTURE.md).
+- **2026-11-07 çalışma modeli:** OpsBridge takip edilen uygulamayla aynı sunucuda ayrı bir servis olarak çalışır. Kullanıcı uzaktan tarayıcıdaki OpsBridge URL'sine giriş yapar ve rolüne göre işlem yapar. Yerel Git/Docker yolları bu sunucuya aittir. Farklı sunuculara merkezi SSH/agent yönetimi ekleme. URL/HTTPS üzerinden yayınlama en son yapılacak ayrı iştir. Bugünkü localhost portlarını bu kararla açma. Ayrıntılar için [mimariye](docs/ARCHITECTURE.md) bak.
 
 - Kullanıcı 2026-11-04 tarihinde açıkça anlaşılır kodu, az satırda kod yazmaya tercih etti. Birden fazla işlemi tek satıra sıkıştırma; açıklayıcı isimler, normal biçimlendirme ve ayrı sorumluluklar kullan.
 - **2026-11-07 kullanıcı talimatı:** Yeni ve mevcut kodda Sozluk_Uygulamasi yazımını esas al. İlgili iş için yerel referanstan benzer controller/service/DTO veya React bileşenini incele. Somut örnekler ve uyarlama sınırları [kod yazım rehberinde](docs/CODING_STYLE.md). Genel “clean code” tercihini kullanıcının anlayabildiği yazımın önüne koyma.

@@ -53,9 +53,12 @@ class JenkinsApiTest {
 
     @Test
     @WithMockUser(roles = "VIEWER")
-    void onlyAdminCanReadJenkinsDetails() throws Exception {
+    void viewerCanReadJenkinsDetails() throws Exception {
+        JenkinsJobResponse response = JenkinsJobResponse.builder().jobName("task-app").build();
+        when(jenkinsService.getJenkinsJobInfo(UUID.fromString(PROJECT_ID), null)).thenReturn(response);
         mvc.perform(get("/api/projects/" + PROJECT_ID + "/jenkins"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobName").value("task-app"));
     }
 
     @Test

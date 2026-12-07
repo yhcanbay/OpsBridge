@@ -6,7 +6,7 @@ Kullanıcı, mimari ve CI/CD metniyle yapılan karşılaştırmayı okuyup genel
 
 ## Kullanıcının belirlediği model
 
-OpsBridge, takip edilen uygulamanın çalıştığı sunucuda ayrı bir uygulama olarak çalışır. Kullanıcı başka bir bilgisayardan tarayıcıyla OpsBridge'in URL'sine girer, admin hesabıyla oturum açar ve bu sunucudaki projeleri görüntüler/yönetir. Kullanıcının bilgisayarında ayrıca OpsBridge backend'i kurulması gerekmez.
+OpsBridge, takip edilen uygulamanın çalıştığı sunucuda ayrı bir uygulama olarak çalışır. Kullanıcı tarayıcıdan OpsBridge'in URL'sine girer ve rolüne göre bu sunucudaki projeleri görüntüler veya yönetir. OpsBridge backend'i izlenen uygulamanın sunucusunda çalışır.
 
 Her OpsBridge kurulumu kendi sunucusundaki kaynakları esas alır. Bir merkezden farklı sunuculara SSH veya yardımcı servislerle bağlanan yönetim modeli bu kapsamda geliştirilmez. GitHub, sunucudaki projenin uzak Git kaynağı olarak kullanılabilir.
 
@@ -48,9 +48,9 @@ OpsBridge'in mevcut `frontend`, `backend`, `db` servisleri kendi Compose projesi
 
 | Sorumluluk | Çalışacağı yer |
 |---|---|
-| Ekranları kullanmak ve admin girişi yapmak | Kullanıcının tarayıcısı |
+| Giriş yapmak ve ekranları kullanmak | Kullanıcının tarayıcısı |
 | Oturum/yetki kontrolü, Git/Jenkins/Docker işlemleri | Sunucudaki OpsBridge backend'i |
-| OpsBridge profil ve ileride işlem kayıtları | OpsBridge'in kendi PostgreSQL'i |
+| Proje profilleri, kullanıcılar ve proje denetim kayıtları | OpsBridge'in kendi PostgreSQL'i |
 | Yerel Git, Docker ve takip edilen uygulama | Aynı sunucunun kaynakları |
 
 ## Bileşenlerin görevleri ve CI/CD işleyişi
@@ -84,11 +84,11 @@ Yerel commit tek başına bu uzak otomasyonu tetiklemez. Hangi branch/olayın ha
 - **Yerel Git:** Profildeki yerel depo yolu sunucuya aittir. Gönderilmemiş commit/branch yalnızca sunucudaki depoda varsa görülebilir. Tarayıcıyı açan kişinin bilgisayarındaki depo kendiliğinden okunmaz. GitHub okuma kapsamı devam eder.
 - **Container erişimi:** OpsBridge backend'i container'da çalıştığı için host dosyaları ve Docker erişimi ayrıca bağlanmalıdır. Git görüntülemesi için salt okunur depo bağlantısı tasarım önerisi devam eder; gerçek mount ve Docker erişim yetkileri entegrasyon işinde hazırlanır.
 - **Jenkins ve health:** İstekleri sunucudaki backend yapar. Container içindeki `localhost` backend container'ını gösterir; host veya diğer uygulama container'ı için erişilebilir adres ayrıca tanımlanır.
-- **Yönetim işlemleri:** Admin oturumu backend'de doğrulanır. URL'den erişebilmek tek başına işlem yetkisi vermez. Build tetikleme gibi eylemler kendi geliştirme adımlarında eklenir; bu karar henüz bütün yönetim işlevlerinin uygulandığı anlamına gelmez.
+- **Yönetim işlemleri** için backend her istekte JWT ve güncel rolü doğrular. Profil değişikliği ile denetim kaydı aynı veritabanı işlemi içinde yazılır. [Rol izinleri](../README.md#roller-ve-denetim-kayıtları)
 
 ## Mevcut durum ve sonraya bırakılan yayınlama
 
-Kaynaklardaki Compose, OpsBridge servislerini aynı host'ta çalıştırır. Host portları `127.0.0.1` ile sınırlıdır. Tek admin hesabı Spring Security ile JWT ve CSRF kullanır. Profil CRUD ile GitHub, Jenkins, Docker ve OpsBridge Actuator bağlantılarının güncel durumu ve canlı doğrulama sınırları [STATUS](../.wiki/STATUS.md) kaydındadır. Mevcut geliştirme makinesi bu sunucu modelinin yerel deneme ortamıdır.
+Kaynaklardaki Compose, OpsBridge servislerini aynı host'ta çalıştırır. Host portları `127.0.0.1` ile sınırlıdır. Spring Security, JWT ve CSRF ile `VIEWER`, `OPERATOR` ve `ADMIN` rollerini korur. Profil CRUD ile GitHub, Jenkins, Docker ve OpsBridge Actuator bağlantılarının güncel durumu ve canlı doğrulama sınırları [STATUS](../.wiki/STATUS.md) kaydındadır. Mevcut geliştirme makinesi bu sunucu modelinin yerel deneme ortamıdır.
 
 Yayınlama aşamasında tek dış URL üzerinden arayüz ve `/api` erişimi, HTTPS ve buna uygun oturum cookie/proxy ayarları hazırlanır. Veritabanı ve Docker erişimi sunucu içinde kalır. Alan adı ve yayınlama aracı o aşamada seçilir. Kabul kanıtı, başka bir bilgisayardan URL'yi açıp admin girişi yapmak, yetkisiz yönetim isteklerinin reddedildiğini ve işlemlerin sunucudaki doğru kaynaklara ulaştığını doğrulamaktır.
 

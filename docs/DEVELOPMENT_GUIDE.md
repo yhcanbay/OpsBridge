@@ -6,7 +6,7 @@ Kullanıcının açık tercihi: **az satır yerine anlaşılır kod**. Dosya ad�
 
 **7 Kasım kullanıcı talimatıyla yazım referansı Sozluk_Uygulamasi oldu.** Önceki record DTO ve tek sınıflı servis tercihleri bu talebe göre değişti. Yerel örnekler, biçim ve güncel kurallar [kod yazım rehberinde](CODING_STYLE.md).
 
-**Çalışma modeli:** OpsBridge, izlenen uygulamayla aynı sunucuda ayrı servisler olarak çalışır. Uzak kullanıcı tarayıcıdan URL'ye admin girişi yapar; kaynak işlemlerini o sunucudaki backend yürütür. URL/HTTPS yayını en son yapılacak ayrı iştir. [Mimari ve kaynak sınırları](ARCHITECTURE.md).
+OpsBridge, izlenen uygulamayla aynı sunucuda ayrı servisler olarak çalışır. Kullanıcı tarayıcıdan giriş yapar. Kaynak işlemlerini, kullanıcının rolüne göre o sunucudaki backend yürütür. URL/HTTPS yayını en son yapılacak ayrı iştir. [Mimari ve kaynak sınırları](ARCHITECTURE.md).
 
 ## Spring Boot: katmanların sorumluluğu
 
@@ -64,7 +64,7 @@ Lombok'taki `@Data` erişim metotlarını ve temel nesne metotlarını, `@Builde
 
 19 Kasım'da kullanıcı tek admin hesabını koruyup JWT'ye geçilmesini istedi. `C:\Ders\KisiselDerslerim\jwt` projesindeki `JwtService` ve `JwtAuthenticationFilter` akışı esas alındı. Spring Security mevcut form isteğindeki parolayı BCrypt ile doğrular. Başarılı girişte `JwtService`, JJWT 0.13.0 ile HS256 imzalı bir token üretir. Token'ın issuer değeri `opsbridge`, audience değeri `opsbridge-api` ve süresi girişten itibaren 30 dakikadır. [JJWT 0.13.0](https://github.com/jwtk/jjwt/tree/0.13.0).
 
-`JwtAuthenticationFilter` her istekte HttpOnly çerezdeki JWT'yi doğrular ve admin yetkisini mevcut kullanıcı tanımından alır. Spring Security kimlik bilgisini yalnızca o istek için kullanır. Çıkış, token kimliğini kalan geçerlilik süresi boyunca bellekte iptal eder. Tek backend süreci her açılışta rastgele imzalama anahtarı üretir. Bu yüzden backend yeniden başlatıldığında veya token'ın süresi dolduğunda yeniden giriş yapılır. [Spring Security oturum yönetimi](https://docs.spring.io/spring-security/reference/7.0/servlet/authentication/session-management.html).
+`JwtAuthenticationFilter` her istekte HttpOnly çerezdeki JWT'yi doğrular. `UserServiceImpl` kurulum yöneticisini ortam ayarlarından, diğer kullanıcıları `opsbridge_users` tablosundan yükler. `SecurityConfig` HTTP yöntemi ve adres için gereken rolü kontrol eder. Rol değişiklikleri bir sonraki backend isteğinde geçerli olur. Çıkış, token kimliğini kalan geçerlilik süresi boyunca bellekte iptal eder. Tek backend süreci her açılışta rastgele imzalama anahtarı üretir. Backend yeniden başlatıldığında veya token'ın süresi dolduğunda yeniden giriş yapılır. [Spring Security HTTP yetkilendirmesi](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
 
 Tarayıcı JWT'yi çerezle otomatik gönderdiği için CSRF kontrolü devam eder. Spring Security `OPSBRIDGE_CSRF` çerezindeki değeri, Axios'un `X-CSRF-TOKEN` başlığında gönderdiği token ile karşılaştırır. Giriş ve çıkış sonrasında önceki CSRF token'ı geçersizleşir. [Spring Security 7.0 CSRF](https://docs.spring.io/spring-security/reference/7.0/servlet/exploits/csrf.html).
 

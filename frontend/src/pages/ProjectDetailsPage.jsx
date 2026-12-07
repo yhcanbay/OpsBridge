@@ -2,9 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ProjectDetails from '../components/projects/ProjectDetails.jsx'
 import ProjectForm from '../components/projects/ProjectForm.jsx'
+import { useAuth } from '../hooks/useAuth.js'
 import { projectService } from '../services/projectService.js'
 
 function ProjectDetailsContent({ projectId }) {
+    const { user } = useAuth()
+    const isAdmin = user.role === 'ADMIN'
+    const canEdit = isAdmin || user.role === 'OPERATOR'
     const navigate = useNavigate()
     const location = useLocation()
     const [project, setProject] = useState(null)
@@ -82,8 +86,8 @@ function ProjectDetailsContent({ projectId }) {
                 <ProjectDetails
                     project={project}
                     deleting={isDeleting}
-                    onEdit={() => setIsFormOpen(true)}
-                    onDelete={handleDelete}
+                    onEdit={canEdit ? () => setIsFormOpen(true) : undefined}
+                    onDelete={isAdmin ? handleDelete : undefined}
                 />
             )
         }
@@ -129,9 +133,10 @@ function ProjectDetailsContent({ projectId }) {
                 </p>
             )}
             {renderProject()}
-            {isFormOpen && (
+            {canEdit && isFormOpen && (
                 <ProjectForm
                     project={project}
+                    canEditConnections={isAdmin}
                     onSave={handleSave}
                     onClose={() => setIsFormOpen(false)}
                 />

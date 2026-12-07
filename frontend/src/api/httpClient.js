@@ -40,7 +40,7 @@ function toApiError(error) {
     const messages = {
         0: 'API bağlantısı kurulamadı. Backend uygulamasının çalıştığını kontrol edin.',
         401: 'Oturum bulunamadı veya kullanıcı adı/parola hatalı.',
-        403: 'İstek doğrulanamadı. Oturumunuzu yenileyip tekrar deneyin.',
+        403: problem.detail ?? 'Bu işlem için yetkiniz yok veya istek doğrulanamadı.',
         404: problem.detail ?? 'Proje bulunamadı. Listeyi yenileyin.'
     }
 

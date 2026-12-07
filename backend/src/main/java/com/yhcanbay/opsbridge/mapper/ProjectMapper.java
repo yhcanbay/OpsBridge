@@ -1,5 +1,7 @@
 package com.yhcanbay.opsbridge.mapper;
 
+import java.net.URI;
+
 import org.springframework.stereotype.Component;
 
 import com.yhcanbay.opsbridge.dto.request.ProjectRequest;
@@ -16,14 +18,18 @@ public class ProjectMapper {
     }
 
     public void updateEntity(ProjectRequest request, ProjectProfile project) {
-        project.setName(request.getName().trim());
+        updateOperationalFields(request, project);
         project.setRepositoryUrl(request.getRepositoryUrl().trim());
         project.setGithubConnectionId(request.getGithubConnectionId());
-        project.setEnvironment(request.getEnvironment().trim());
         project.setJenkinsBaseUrlRef(normalizeOptionalText(request.getJenkinsBaseUrlRef()));
+        project.setHealthUrl(normalizeOptionalText(request.getHealthUrl()));
+    }
+
+    public void updateOperationalFields(ProjectRequest request, ProjectProfile project) {
+        project.setName(request.getName().trim());
+        project.setEnvironment(request.getEnvironment().trim());
         project.setJenkinsJobPath(normalizeOptionalText(request.getJenkinsJobPath()));
         project.setContainerLabelSelector(normalizeOptionalText(request.getContainerLabelSelector()));
-        project.setHealthUrl(normalizeOptionalText(request.getHealthUrl()));
         project.setCapabilities(request.getCapabilities());
         project.setEnabled(request.getEnabled());
     }
@@ -46,7 +52,31 @@ public class ProjectMapper {
                 .build();
     }
 
-    private String normalizeOptionalText(String value) {
+    public ProjectResponse toLimitedDto(ProjectProfile project) {
+        ProjectResponse projectDto = toDto(project);
+        projectDto.setRepositoryUrl(toSafeUrl(projectDto.getRepositoryUrl()));
+        projectDto.setJenkinsBaseUrlRef(toSafeUrl(projectDto.getJenkinsBaseUrlRef()));
+        projectDto.setHealthUrl(toSafeUrl(projectDto.getHealthUrl()));
+        return projectDto;
+    }
+
+    public String toSafeUrl(String value) {
+        if (value == null || value.equals("local-jenkins")) {
+            return value;
+        }
+        try {
+            URI uri = URI.create(value);
+            if (uri.getHost() == null || uri.getUserInfo() != null) {
+                return "[gizlendi]";
+            }
+            // URL sorguları ve fragment'lar erişim bilgisi içerebilir.
+            return value.split("[?#]", 2)[0];
+        } catch (IllegalArgumentException exception) {
+            return "[gizlendi]";
+        }
+    }
+
+    public String normalizeOptionalText(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }

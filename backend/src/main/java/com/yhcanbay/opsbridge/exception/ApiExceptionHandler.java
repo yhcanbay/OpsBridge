@@ -10,8 +10,11 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.yhcanbay.opsbridge.dto.request.GitHubConnectionRequest;
+import com.yhcanbay.opsbridge.dto.request.UserCreateRequest;
+import com.yhcanbay.opsbridge.dto.request.UserRoleRequest;
 import com.yhcanbay.opsbridge.enums.IntegrationState;
 
 @RestControllerAdvice
@@ -78,6 +81,10 @@ public class ApiExceptionHandler {
         if (exception.getBindingResult().getTarget() instanceof GitHubConnectionRequest) {
             detail = "GitHub bağlantı alanlarını kontrol edin.";
         }
+        if (exception.getBindingResult().getTarget() instanceof UserCreateRequest
+                || exception.getBindingResult().getTarget() instanceof UserRoleRequest) {
+            detail = "Kullanıcı bilgilerini ve seçilen rolü kontrol edin.";
+        }
         ProblemDetail problem =
                 ProblemDetail.forStatusAndDetail(
                         HttpStatus.BAD_REQUEST, detail);
@@ -88,9 +95,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail unreadable() {
         return ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST, "Geçerli JSON ve desteklenen yetenek değerleri gönderin.");
+                HttpStatus.BAD_REQUEST, "Geçerli JSON ve desteklenen alan değerleri gönderin.");
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ProblemDetail requestError(ResponseStatusException exception) {
+        return exception.getBody();
+    }
     private String requestFieldName(String validationProperty) {
         if ("jenkinsBaseUrlRefValid".equals(validationProperty)) {
             return "jenkinsBaseUrlRef";

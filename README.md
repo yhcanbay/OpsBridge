@@ -6,14 +6,15 @@ Mevcut ilerleme, vize kapsamı ve kalan işlerin sırası [güncel devam planın
 
 ## Çalışma modeli
 
-OpsBridge, takip edilen uygulamanın çalıştığı **aynı sunucuda ayrı bir uygulama** olarak çalışacak. Kullanıcı kendi bilgisayarından OpsBridge'in URL'sini açıp admin hesabıyla giriş yaparak bu sunucudaki projeleri kontrol edecek. Yerel Git deposu ve Docker kaynakları sunucuya aittir; kullanıcının tarayıcıyı açtığı bilgisayara ait değildir.
+OpsBridge, takip edilen uygulamanın çalıştığı **aynı sunucuda ayrı bir uygulama** olarak çalışacak. Kullanıcı kendi bilgisayarından OpsBridge'in URL'sini açıp rolünün izin verdiği işlemleri yapacak. Yerel Git deposu ve Docker kaynakları sunucuya aittir.
 
 URL/HTTPS üzerinden yayınlama en son ele alınacak ayrı iştir. Mevcut kurulum localhost erişimine açıktır; dış erişim henüz kurulmadı. Yerleşim, entegrasyon sınırları ve mevcut durum [mimari belgesinde](docs/ARCHITECTURE.md).
 
 ## İlk sürümde neler var?
 
-- Tek `ADMIN` girişi, BCrypt parola doğrulama, imzalı JWT ve CSRF koruması.
+- `VIEWER`, `OPERATOR` ve `ADMIN` rolleri, BCrypt parola doğrulama, imzalı JWT ve CSRF koruması.
 - PostgreSQL üzerinde proje profili oluşturma, listeleme, görüntüleme, güncelleme ve silme.
+- Başarılı proje değişikliklerinin kullanıcı ve zaman bilgisiyle PostgreSQL'de tutulması.
 - İlk kurulumda eklenen `Personal_Task_App` profili.
 - Proje profilinin aktifliği ve yeteneklerine göre üretilen Jenkins, Docker ve HTTP health bağlantı durumları.
 - React üzerinde giriş, proje arama/listeleme, profil düzenleme ve bağlantı durumları.
@@ -173,8 +174,10 @@ Bu portlar referans uygulamanın 5173/8080/5432 portlarından ve Jenkins'in 8081
 |---|---|---|
 | GET | `/api/auth/csrf` | Giriş gerektirmeden CSRF çerezini ve istek başlığında kullanılacak token'ı verir |
 | POST | `/api/auth/login` | `username` ve `password` form alanlarını alır. Başarılı girişte 204 ve JWT çerezi döner |
-| GET | `/api/auth/me` | JWT ile doğrulanan admin hesabı |
+| GET | `/api/auth/me` | JWT ile doğrulanan kullanıcı ve güncel rolü |
 | POST | `/api/auth/logout` | JWT'yi iptal eder ve çerezleri kaldırır. Başarılı çıkışta 204 döner |
+| GET / POST | `/api/users` | ADMIN için kullanıcıları listele / yeni kullanıcı oluştur |
+| PUT | `/api/users/{username}/role` | ADMIN için kayıtlı kullanıcının rolünü değiştir |
 | GET / POST | `/api/projects` | Listele / oluştur |
 | GET / PUT / DELETE | `/api/projects/{id}` | Görüntüle / güncelle / sil |
 | GET | `/api/projects/{id}/integrations` | Projenin bağlantı durumları |
@@ -186,6 +189,25 @@ Bu portlar referans uygulamanın 5173/8080/5432 portlarından ve Jenkins'in 8081
 Spring Security doğru paroladan sonra 30 dakika geçerli JWT üretir. Tarayıcı `OPSBRIDGE_AUTH` adlı HttpOnly çerezi otomatik gönderir. Süre dolduğunda veya backend yeniden başlatıldığında tekrar giriş gerekir. HTTPS isteklerinde çerezler `Secure` olur. TLS bir proxy’de sonlandırıldığında `SESSION_COOKIE_SECURE=true` ile bu işaret backend’de zorlanabilir.
 
 React, CSRF yanıtındaki token'ı `headerName` ile POST/PUT/DELETE isteklerine ekler. Tarayıcı bu isteklerde `OPSBRIDGE_CSRF` çerezini de gönderir. Giriş ve çıkıştan sonra CSRF token'ı yenilenir. [Spring Security CSRF ve JavaScript](https://docs.spring.io/spring-security/reference/7.0/servlet/exploits/csrf.html).
+
+### Roller ve denetim kayıtları
+
+Mevcut `.env` kurulum hesabıyla giriş yapıp **Kullanıcılar** sayfasından yeni hesap oluşturabilir ve rol atayabilirsiniz. Kurulum hesabının rolü daima ADMIN'dir. Panelden oluşturulan hesaplar PostgreSQL'de BCrypt parola özetiyle saklanır. JWT filtresi sonraki her korumalı istekte kullanıcının güncel rolünü yükler.
+
+| Rol | Yetki |
+|---|---|
+| VIEWER | Projeleri, commit geçmişini, Jenkins sonuçlarını ve Docker durumunu görüntüler. |
+| OPERATOR | VIEWER yetkilerine ek olarak mevcut profilin adını, ortamını, aktifliğini, yeteneklerini, Jenkins job yolunu ve Docker Compose etiketini düzenler. |
+| ADMIN | OPERATOR yetkilerine ek olarak proje ekler ve siler, bağlantı adreslerini ve GitHub bağlantılarını yönetir, kullanıcı oluşturur ve rol atar. |
+
+Roller OpsBridge kurulumundaki tüm projelere uygulanır. Başarılı profil ekleme, düzenleme, silme ve bağlı GitHub hesabı değişiklikleri `project_audit_logs` tablosuna yazılır. Profil düzenlemelerinde `changes` alanı önceki ve sonraki değerleri içerir. Bağlı GitHub bağlantısı yenilendiğinde token değerinin yerine `credentialRotated` bilgisi saklanır. Profil silindiğinde geçmiş proje kimliğiyle sorgulanabilir.
+
+```sql
+SELECT occurred_at, actor_username, project_name, action, changes
+FROM project_audit_logs
+ORDER BY occurred_at DESC
+LIMIT 20;
+```
 
 Yeni profil örneği:
 

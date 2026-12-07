@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -13,6 +14,25 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class GitHubMigrationTest {
+
+    @Test
+    void addsUserAndAuditTablesToVersionSixWithoutChangingExistingProject() {
+        String url = "jdbc:h2:mem:user-audit-upgrade-" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
+        DriverManagerDataSource dataSource = new DriverManagerDataSource(url, "sa", "");
+        Flyway.configure().dataSource(dataSource).target("6").load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        UUID referenceId = jdbc.queryForObject(
+                "select id from project_profiles where name = 'Personal_Task_App'", UUID.class);
+        jdbc.update("update project_profiles set name = ? where id = ?", "Existing profile", referenceId);
+
+        Flyway.configure().dataSource(dataSource).load().migrate();
+        assertThat(jdbc.queryForObject("select name from project_profiles where id = ?", String.class, referenceId))
+                .isEqualTo("Existing profile");
+        assertThat(jdbc.queryForObject("select count(*) from opsbridge_users", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from project_audit_logs", Long.class)).isZero();
+        assertThatThrownBy(() -> jdbc.update("insert into opsbridge_users (username, password_hash, role) values (?, ?, ?)",
+                "new-user", "test-only", "UNKNOWN")).isInstanceOf(DataIntegrityViolationException.class);
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"3", "5"})

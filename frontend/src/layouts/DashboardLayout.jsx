@@ -43,11 +43,19 @@ function DashboardLayout() {
                 >
                     <span aria-hidden="true">▦</span> Projeler
                 </NavLink>
+                {user.role === 'ADMIN' && (
+                    <NavLink
+                        to="/users"
+                        className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
+                    >
+                        Kullanıcılar
+                    </NavLink>
+                )}
                 <div className="account">
                     <span className="avatar">{user.username.slice(0, 1).toUpperCase()}</span>
                     <div>
                         <strong>{user.username}</strong>
-                        <small>Yönetici · {user.role}</small>
+                        <small>{user.role}</small>
                     </div>
                     <button
                         className="logout-button"
@@ -63,7 +71,7 @@ function DashboardLayout() {
                 <header className="topbar">
                     <span>
                         Çalışma alanı <span className="breadcrumb-divider">/</span>
-                        <strong>Projeler</strong>
+                        <strong>{pathname === '/users' ? 'Kullanıcılar' : 'Projeler'}</strong>
                     </span>
                     <span className="local-badge">Yerel geliştirme</span>
                 </header>

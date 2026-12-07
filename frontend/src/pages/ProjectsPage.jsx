@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import ProjectForm from '../components/projects/ProjectForm.jsx'
 import ProjectList from '../components/projects/ProjectList.jsx'
+import { useAuth } from '../hooks/useAuth.js'
 import { useProjects } from '../hooks/useProjects.js'
 import { projectService } from '../services/projectService.js'
 
 function ProjectsPage() {
+    const { user } = useAuth()
+    const canCreate = user.role === 'ADMIN'
     const navigate = useNavigate()
     const location = useLocation()
     const { projects, isLoading, error, reload } = useProjects()
@@ -45,9 +48,11 @@ function ProjectsPage() {
         <div className="workspace-content projects-page">
             <header className="page-heading">
                 <h1>Projeler</h1>
-                <button className="button primary" onClick={() => setIsFormOpen(true)}>
-                    Yeni proje
-                </button>
+                {canCreate && (
+                    <button className="button primary" onClick={() => setIsFormOpen(true)}>
+                        Yeni proje
+                    </button>
+                )}
             </header>
             {location.state?.notice && (
                 <p className="notice success" role="status">
@@ -74,7 +79,9 @@ function ProjectsPage() {
                 </button>
             </div>
             {renderProjectList()}
-            {isFormOpen && <ProjectForm onSave={handleSave} onClose={() => setIsFormOpen(false)} />}
+            {canCreate && isFormOpen && (
+                <ProjectForm onSave={handleSave} onClose={() => setIsFormOpen(false)} />
+            )}
         </div>
     )
 }

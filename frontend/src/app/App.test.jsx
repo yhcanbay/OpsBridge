@@ -6,6 +6,7 @@ import AuthProvider from '../context/AuthProvider.jsx'
 import { authService } from '../services/authService.js'
 import { githubConnectionService } from '../services/githubConnectionService.js'
 import { projectService } from '../services/projectService.js'
+import { userService } from '../services/userService.js'
 import App from './App.jsx'
 
 vi.mock('../services/authService.js', () => ({
@@ -30,6 +31,10 @@ vi.mock('../services/projectService.js', () => ({
 
 vi.mock('../services/githubConnectionService.js', () => ({
     githubConnectionService: { getAllConnections: vi.fn() }
+}))
+
+vi.mock('../services/userService.js', () => ({
+    userService: { getAllUsers: vi.fn(), saveUser: vi.fn(), updateUserRole: vi.fn() }
 }))
 
 const project = {
@@ -119,6 +124,31 @@ describe('authentication and route navigation', () => {
 })
 
 describe('proje listesi ve detay sayfası', () => {
+    it('izleyici projeyi açabilir ve değişiklik işlemlerini göremez', async () => {
+        authService.getCurrentUser.mockResolvedValue({ username: 'viewer', role: 'VIEWER' })
+        renderRoute('/projects')
+
+        const projectLink = await screen.findByRole('link', { name: project.name })
+        expect(screen.queryByRole('button', { name: 'Yeni proje' })).toBeNull()
+        fireEvent.click(projectLink)
+        expect(await screen.findByRole('heading', { name: project.name })).toBeTruthy()
+        expect(screen.queryByRole('button', { name: 'Profili düzenle' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Profili sil' })).toBeNull()
+        expect(screen.queryByRole('link', { name: 'Kullanıcılar' })).toBeNull()
+    })
+
+    it('operatöre mevcut profilin izinli ayarlarını düzenletir', async () => {
+        authService.getCurrentUser.mockResolvedValue({ username: 'operator', role: 'OPERATOR' })
+        renderRoute('/projects/reference-project')
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Profili düzenle' }))
+        const dialog = screen.getByRole('dialog')
+        expect(within(dialog).getByLabelText('Jenkins URL / referansı').readOnly).toBe(true)
+        expect(within(dialog).getByLabelText('Jenkins job yolu').readOnly).toBe(false)
+        expect(screen.queryByRole('button', { name: 'Profili sil' })).toBeNull()
+        expect(githubConnectionService.getAllConnections).not.toHaveBeenCalled()
+    })
+
     it('listeyi açar ve ayrıntıları proje bağlantısı seçildikten sonra yükler', async () => {
         renderRoute('/')
         const projectLink = await screen.findByRole('link', { name: project.name })
@@ -193,5 +223,43 @@ describe('proje listesi ve detay sayfası', () => {
         expect(await screen.findByText('Proje profili silindi.')).toBeTruthy()
         expect(screen.getByRole('heading', { name: 'Projeler' })).toBeTruthy()
         expect(projectService.deleteProject).toHaveBeenCalledWith(createdProject.id)
+    })
+})
+
+describe('kullanıcı yönetimi', () => {
+    it('operatör doğrudan adrese gitse de kullanıcı listesini çağırmaz', async () => {
+        authService.getCurrentUser.mockResolvedValue({ username: 'operator', role: 'OPERATOR' })
+        renderRoute('/users')
+        expect(await screen.findByRole('heading', { name: 'Erişim reddedildi' })).toBeTruthy()
+        expect(userService.getAllUsers).not.toHaveBeenCalled()
+    })
+
+    it('admin yeni kullanıcı oluşturup rolünü değiştirebilir', async () => {
+        userService.getAllUsers.mockResolvedValue([
+            { username: 'admin', role: 'ADMIN', configurationManaged: true }
+        ])
+        userService.saveUser.mockResolvedValue({ username: 'new-viewer', role: 'VIEWER' })
+        userService.updateUserRole.mockResolvedValue({ username: 'new-viewer', role: 'OPERATOR' })
+        renderRoute('/users')
+
+        await screen.findByText('Kurulum hesabı', { exact: false })
+        fireEvent.change(screen.getByLabelText(/Kullanıcı adı/), {
+            target: { value: 'new-viewer' }
+        })
+        fireEvent.change(screen.getByLabelText(/Parola/), {
+            target: { value: 'user-test-password' }
+        })
+        fireEvent.click(screen.getByRole('button', { name: 'Kullanıcı oluştur' }))
+        const role = await screen.findByLabelText('new-viewer rolü')
+        expect(userService.saveUser).toHaveBeenCalledWith({
+            username: 'new-viewer',
+            password: 'user-test-password',
+            role: 'VIEWER'
+        })
+
+        fireEvent.change(role, { target: { value: 'OPERATOR' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Rolü kaydet' }))
+        expect(await screen.findByText(/rolü OPERATOR olarak kaydedildi/)).toBeTruthy()
+        expect(userService.updateUserRole).toHaveBeenCalledWith('new-viewer', 'OPERATOR')
     })
 })
